@@ -19,6 +19,11 @@ import ClassSchedule from "./pages/ClassSchedule";
 import Library, { LibraryPlaceholder, LibrarySearch, Acquisition, Circulation, CheckInOut, LibraryPurposeSettings, TotalPurchase } from "./pages/Library";
 import { DentalCheckup } from "./pages/Clinic";
 import { GeneralCollection, CashierSettings, CashierDashboard, PaymentTracking, CollectorRecord, Assessment } from "./pages/Cashier";
+import EnrollmentSummary from "./pages/EnrollmentSummary";
+import FacultyWorkload from "./pages/FacultyWorkload";
+import AcademicRecords from "./pages/AcademicRecords";
+import FacultyClasses from "./pages/FacultyClasses";
+import { RegistrarDocumentRequests, StudentDocumentRequests } from "./pages/DocumentRequests";
 
 const GOLD       = "#F5A800";
 const GREEN      = "#3d6e01";
@@ -78,16 +83,56 @@ const ICON_LIBRARY = (
   <svg {...svgIconProps} stroke="#4ADE80"><path d="M4 19V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v14" /><path d="M4 19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2" /><line x1="9" y1="7" x2="15" y2="7" /><line x1="9" y1="11" x2="15" y2="11" /></svg>
 );
 
-// Main nav items (no User Management, no System Controls here)
+// ── Sidebar sections ─────────────────────────────────────────────────────────
+// Every page except Overview / Create Announcement lives under one of these six
+// sections (each section only shows if the user can see at least one page in it).
+const G = (children) => <svg {...svgIconProps} stroke="#3d6e01">{children}</svg>;
+const ICON_SEC_ENROLL = G(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" /><polyline points="14 3 14 8 19 8" /><line x1="8" y1="12" x2="13" y2="12" /><line x1="8" y1="16" x2="11" y2="16" /><circle cx="17.5" cy="17.5" r="2.5" /><path d="M17.5 13.5v1.5M17.5 20v1.5M21.5 17.5H20M15 17.5h-1.5" /></>);
+const ICON_SEC_PEOPLE = G(<><circle cx="12" cy="7" r="3" /><path d="M6.5 21v-1.5a5.5 5.5 0 0 1 11 0V21" /><circle cx="4.5" cy="9.5" r="2" /><path d="M1.5 19v-.5a3.5 3.5 0 0 1 4-3.4" /><circle cx="19.5" cy="9.5" r="2" /><path d="M22.5 19v-.5a3.5 3.5 0 0 0-4-3.4" /></>);
+const ICON_SEC_RECORDS = G(<><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><line x1="3" y1="10" x2="21" y2="10" /></>);
+const ICON_SEC_REGISTRAR = G(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4" /><polyline points="14 3 14 8 19 8" /><line x1="8" y1="12" x2="13" y2="12" /><path d="M14 18l2 2 4-4" /></>);
+const ICON_SEC_FACULTY = G(<><rect x="2" y="3" width="20" height="14" rx="2" /><circle cx="12" cy="8.5" r="2.5" /><path d="M8 15a4 4 0 0 1 8 0" /><line x1="8" y1="21" x2="16" y2="21" /><line x1="12" y1="17" x2="12" y2="21" /></>);
+const ICON_SEC_STUDENT = G(<><path d="M22 7L12 3 2 7l10 4 10-4z" /><path d="M6 9v4.5c0 1.7 2.7 3 6 3s6-1.3 6-3V9" /><line x1="22" y1="7" x2="22" y2="12" /><path d="M8 21a4 4 0 0 1 8 0" /></>);
+const ICON_TREND = (<svg {...svgIconProps} width={13} height={13} stroke="#A78BFA"><polyline points="3 17 9 11 13 15 21 7" /><polyline points="15 7 21 7 21 13" /></svg>);
+const ICON_LOAD = (<svg {...svgIconProps} width={13} height={13} stroke="#FB923C"><rect x="3" y="12" width="4" height="9" /><rect x="10" y="7" width="4" height="14" /><rect x="17" y="3" width="4" height="18" /></svg>);
+const ICON_FOLDER = (<svg {...svgIconProps} width={13} height={13} stroke="#F59E0B"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /></svg>);
+const ICON_REQUEST = (<svg {...svgIconProps} width={13} height={13} stroke="#34D399"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><polyline points="14 3 14 8 19 8" /><path d="M9 15l2 2 4-4" /></svg>);
+const ICON_CLASSES = (<svg {...svgIconProps} width={13} height={13} stroke="#60A5FA"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="16" y1="2" x2="16" y2="6" /></svg>);
+const ICON_CALENDAR = (<svg {...svgIconProps} width={13} height={13} stroke="#F472B6"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="3" y1="9" x2="21" y2="9" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="16" y1="2" x2="16" y2="6" /><circle cx="12" cy="15" r="1.5" /></svg>);
+
+const NAV_SECTIONS = [
+  { key: "enroll",    title: "Academic & Enrollment Management", icon: ICON_SEC_ENROLL },
+  { key: "people",    title: "Student & Faculty Management",     icon: ICON_SEC_PEOPLE },
+  { key: "records",   title: "Academic Records Management",      icon: ICON_SEC_RECORDS },
+  { key: "registrar", title: "Registrar Services Management",    icon: ICON_SEC_REGISTRAR },
+  { key: "faculty",   title: "Faculty Portal",                   icon: ICON_SEC_FACULTY },
+  { key: "student",   title: "Student Portal",                   icon: ICON_SEC_STUDENT },
+];
+
+// Main nav items (no User Management, no System Controls here). `section` places
+// the page under one of NAV_SECTIONS; items without it render as plain buttons.
 const MAIN_NAV = [
   { label: "Overview Workspace",  icon: ICON_HOME,     featureKey: "feat_overview",      alwaysFor: ["administrator", "faculty", "registrar_staff", "college_administrator", "registrar"] },
-  { label: "Student List",        icon: ICON_LAYERS,   featureKey: "feat_student_list",  alwaysFor: ["administrator"] },
-  { label: "Faculty",             icon: ICON_PERSON,   featureKey: "feat_faculty_mgmt",  alwaysFor: ["administrator"] },
-  { label: "Registrar",           icon: ICON_DOCUMENT, featureKey: "feat_registrar_mgmt",alwaysFor: ["administrator", "registrar_staff"] },
-  { label: "Grade",               icon: ICON_SUBJECT,  featureKey: "feat_grade",             alwaysFor: ["faculty", "administrator"] },
-  { label: "Student User",        icon: ICON_CAP,      featureKey: "feat_student_portal",    alwaysFor: ["student", "administrator"] },
-  { label: "Create Announcement", icon: ICON_BELL,     featureKey: "feat_announcements",  alwaysFor: ["administrator"] },
-  { label: "Faculty Evaluation",  icon: ICON_SUBJECT,  featureKey: "feat_faculty_eval",   alwaysFor: ["administrator"] },
+  // Academic & Enrollment Management
+  { label: "Student List",        icon: ICON_LAYERS,   featureKey: "feat_student_list",  alwaysFor: ["administrator"], section: "enroll" },
+  { label: "Enrollment Summary",  icon: ICON_TREND,    featureKey: "feat_enrollment_summary", alwaysFor: ["administrator", "registrar_staff"], section: "enroll" },
+  // Student & Faculty Management
+  { label: "Faculty",             icon: ICON_PERSON,   featureKey: "feat_faculty_mgmt",  alwaysFor: ["administrator"], section: "people" },
+  { label: "Faculty Workload",    icon: ICON_LOAD,     featureKey: "feat_faculty_workload", alwaysFor: ["administrator"], section: "people" },
+  { label: "Faculty Evaluation",  icon: ICON_SUBJECT,  featureKey: "feat_faculty_eval",  alwaysFor: ["administrator"], section: "people" },
+  // Academic Records Management
+  { label: "Academic Records",    icon: ICON_FOLDER,   featureKey: "feat_academic_records", alwaysFor: ["administrator", "registrar_staff"], section: "records" },
+  // Registrar Services Management
+  { label: "Registrar",           icon: ICON_DOCUMENT, featureKey: "feat_registrar_mgmt",alwaysFor: ["administrator", "registrar_staff"], section: "registrar" },
+  { label: "Document Requests",   icon: ICON_REQUEST,  featureKey: "feat_doc_requests",  alwaysFor: ["administrator", "registrar_staff"], section: "registrar" },
+  // Faculty Portal
+  { label: "My Classes",          icon: ICON_CLASSES,  featureKey: "feat_my_classes",    alwaysFor: ["faculty", "administrator"], section: "faculty" },
+  { label: "Grade",               icon: ICON_SUBJECT,  featureKey: "feat_grade",         alwaysFor: ["faculty", "administrator"], section: "faculty" },
+  // Student Portal (students get their own flat menu; this section is the admin view)
+  { label: "Student User",        icon: ICON_CAP,      featureKey: "feat_student_portal",alwaysFor: ["student", "administrator"], section: "student" },
+  { label: "Dates to Remember",   icon: ICON_CALENDAR, featureKey: "feat_dates_remember",alwaysFor: ["administrator"], section: "student" },
+  // Not in a section
+  { label: "Create Announcement", icon: ICON_BELL,     featureKey: "feat_announcements", alwaysFor: ["administrator"] },
 ];
 
 // Admin Settings dropdown items
@@ -178,13 +223,13 @@ export default function Dashboard({ user, onLogout, setIsLoading }) {
   });
   const [sidebarOpen, setSidebarOpen]     = useState(() => (typeof window !== "undefined" ? window.innerWidth > 768 : true));
   const [adminOpen, setAdminOpen]         = useState(false);
-  const [studentPortalOpen, setStudentPortalOpen] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(() => String(user?.role || "").toLowerCase().includes("librar"));
   const [librarySettingsOpen, setLibrarySettingsOpen] = useState(false);
   const [inventoryOpen, setInventoryOpen] = useState(false);
   const [clinicOpen, setClinicOpen] = useState(() => { const r = String(user?.role || "").toLowerCase(); return r.includes("nurse") || r.includes("clinic"); });
   const [cashierOpen, setCashierOpen] = useState(() => { const r = String(user?.role || "").toLowerCase(); return r.includes("cashier") || r.includes("treasurer") || r.includes("collecting"); });
   const [myProfileOpen, setMyProfileOpen] = useState(true);
+  const [navSectionOpen, setNavSectionOpen] = useState({}); // section key -> open (unset = open only if it holds the active page)
   const [metrics, setMetrics]             = useState({ students: 0, faculty: 0, announcements: 0, systemAccounts: 0 });
   const [features, setFeatures]           = useState({ feat_overview: 1, feat_student_list: 1, feat_faculty_mgmt: 1, feat_registrar_mgmt: 1, feat_announcements: 1 });
   const [loading, setLoading]             = useState(true);
@@ -507,7 +552,8 @@ export default function Dashboard({ user, onLogout, setIsLoading }) {
           color: active ? WHITE : DARK_GREEN, fontSize: "11px", fontWeight: active ? 700 : 400,
           textAlign: "left", cursor: "pointer", transition: "all 0.2s", whiteSpace: "nowrap" }
       : { ...navBtnStyle(title), background: active ? DARK_GREEN : "transparent", color: active ? WHITE : DARK_GREEN,
-          marginTop: "2px", justifyContent: sidebarOpen ? "flex-start" : "center", gap: sidebarOpen ? "8px" : 0, padding: sidebarOpen ? "8px 12px" : "10px 0" };
+          marginTop: "2px", justifyContent: sidebarOpen ? "flex-start" : "center", gap: sidebarOpen ? "8px" : 0, padding: sidebarOpen ? "8px 12px" : "10px 0",
+          whiteSpace: "normal", lineHeight: 1.25 };
     return (
       <div style={{ marginTop: variant === "sub" ? 0 : "2px" }}>
         <button
@@ -844,9 +890,41 @@ export default function Dashboard({ user, onLogout, setIsLoading }) {
         <div style={{ flex: 1, padding: "12px 8px", display: "flex", flexDirection: "column", gap: "4px", overflowY: "auto", position: "relative", zIndex: 1 }}>
 
           {/* Main nav items — icon-only, centered, when collapsed. Library staff see only the Library section. */}
-          {!isLibrary && !isClinic && !isCashier && visibleNav.map(link => (
-            /* Admins access "Student User" via the Student Portal dropdown below */
-            (link.label === "Student User" && _roleLc !== "student") ? null :
+          {/* Staff: Overview, then the six sections, then the remaining plain items. */}
+          {!isLibrary && !isClinic && !isCashier && _roleLc !== "student" && (() => {
+            const plain = visibleNav.filter(n => !n.section);
+            const renderPlain = (link) => (
+              <button key={link.label} onClick={() => setActiveView(link.label)} title={!sidebarOpen ? link.label : undefined}
+                style={{ ...navBtnStyle(link.label), justifyContent: sidebarOpen ? "flex-start" : "center", gap: sidebarOpen ? "8px" : 0, padding: sidebarOpen ? "8px 12px" : "10px 0" }}
+                className="nav-interactive-btn">
+                <span style={{ fontSize: "13px" }}>{link.icon}</span>
+                {sidebarOpen && <span>{link.label}</span>}
+              </button>
+            );
+            return (
+              <>
+                {plain.filter(n => n.label === "Overview Workspace").map(renderPlain)}
+                {NAV_SECTIONS.map(sec => {
+                  const links = visibleNav.filter(n => n.section === sec.key).map(n => ({ view: n.label, label: n.label, icon: n.icon }));
+                  if (!links.length) return null;
+                  const views = links.map(l => l.view);
+                  const isOpen = navSectionOpen[sec.key] ?? views.includes(activeView);
+                  return (
+                    <div key={sec.key}>
+                      {renderLibraryGroup({
+                        variant: "top", title: sec.title, icon: sec.icon, groupViews: views, links, open: isOpen,
+                        setOpen: (v) => setNavSectionOpen(m => ({ ...m, [sec.key]: typeof v === "function" ? v(isOpen) : v })),
+                      })}
+                    </div>
+                  );
+                })}
+                {plain.filter(n => n.label !== "Overview Workspace").map(renderPlain)}
+              </>
+            );
+          })()}
+
+          {/* Students: flat menu (their portal is the "Dashboard"). */}
+          {!isLibrary && !isClinic && !isCashier && _roleLc === "student" && visibleNav.filter(l => l.label === "Student User").map(link => (
             <button
               key={link.label}
               onClick={() => setActiveView(link.label)}
@@ -1116,6 +1194,27 @@ export default function Dashboard({ user, onLogout, setIsLoading }) {
             </button>
           )}
 
+          {/* Request Document — standalone item for students */}
+          {_roleLc === "student" && (
+            <button
+              onClick={() => setActiveView("Request Document")}
+              title={!sidebarOpen ? "Request Document" : undefined}
+              style={{
+                display: "flex", alignItems: "center", gap: sidebarOpen ? "8px" : 0, width: "100%", marginTop: "4px",
+                justifyContent: sidebarOpen ? "flex-start" : "center",
+                padding: sidebarOpen ? "8px 12px" : "10px 0",
+                background: activeView === "Request Document" ? DARK_GREEN : "transparent",
+                border: "none", borderRadius: "8px",
+                color: activeView === "Request Document" ? WHITE : DARK_GREEN,
+                fontSize: "12px", fontWeight: 400, textAlign: "left", cursor: "pointer", transition: "all 0.2s", whiteSpace: "nowrap"
+              }}
+              className="nav-interactive-btn"
+            >
+              <span style={{ fontSize: "13px", display: "flex" }}>{ICON_REQUEST}</span>
+              {sidebarOpen && <span>Request Document</span>}
+            </button>
+          )}
+
           {/* Admin Settings accordion — only for administrator */}
           {isAdmin && (
             <div style={{ marginTop: "4px" }}>
@@ -1175,77 +1274,6 @@ export default function Dashboard({ user, onLogout, setIsLoading }) {
                       <span>{item.label}</span>
                     </button>
                   ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* Student Portal accordion — administrator only (same icon as Admin Settings) */}
-          {isAdmin && (
-            <div style={{ marginTop: "4px" }}>
-              <button
-                onClick={() => {
-                  if (!sidebarOpen) { setSidebarOpen(true); setStudentPortalOpen(true); return; }
-                  setStudentPortalOpen(o => !o);
-                }}
-                title={!sidebarOpen ? "Student Portal" : undefined}
-                style={{
-                  display: "flex", alignItems: "center", gap: sidebarOpen ? "8px" : 0, width: "100%",
-                  justifyContent: sidebarOpen ? "flex-start" : "center",
-                  padding: sidebarOpen ? "8px 12px" : "10px 0",
-                  background: activeView === "Student User" ? DARK_GREEN : "transparent",
-                  border: "none", borderRadius: "8px",
-                  color: activeView === "Student User" ? WHITE : DARK_GREEN,
-                  fontSize: "12px", fontWeight: 400,
-                  textAlign: "left", cursor: "pointer", transition: "all 0.2s", whiteSpace: "nowrap"
-                }}
-                className="nav-interactive-btn"
-              >
-                <span style={{ fontSize: "13px", display: "flex" }}>{ICON_GEAR}</span>
-                {sidebarOpen && <span style={{ flex: 1 }}>Student Portal</span>}
-                {sidebarOpen && (
-                  <span style={{ fontSize: "11px", transition: "transform 0.2s", display: "inline-block", transform: studentPortalOpen ? "rotate(180deg)" : "rotate(0deg)" }}>▼</span>
-                )}
-              </button>
-
-              {sidebarOpen && studentPortalOpen && (
-                <div style={{ marginTop: "2px", marginLeft: "12px", display: "flex", flexDirection: "column", gap: "2px" }}>
-                  <button
-                    onClick={() => setActiveView("Student User")}
-                    style={{
-                      display: "flex", alignItems: "center", gap: "8px", width: "100%",
-                      padding: "7px 12px",
-                      background: activeView === "Student User" ? DARK_GREEN : "transparent",
-                      border: "none",
-                      borderLeft: `2px solid ${activeView === "Student User" ? DARK_GREEN : "rgba(61,110,1,0.3)"}`,
-                      borderRadius: "0 8px 8px 0",
-                      color: activeView === "Student User" ? WHITE : DARK_GREEN, fontSize: "11px",
-                      fontWeight: activeView === "Student User" ? 700 : 400,
-                      textAlign: "left", cursor: "pointer", transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)", whiteSpace: "nowrap"
-                    }}
-                    className="subnav-interactive-btn"
-                  >
-                    <span>{ICON_CAP}</span>
-                    <span>Student User</span>
-                  </button>
-                  <button
-                    onClick={() => setActiveView("Dates to Remember")}
-                    style={{
-                      display: "flex", alignItems: "center", gap: "8px", width: "100%",
-                      padding: "7px 12px",
-                      background: activeView === "Dates to Remember" ? DARK_GREEN : "transparent",
-                      border: "none",
-                      borderLeft: `2px solid ${activeView === "Dates to Remember" ? DARK_GREEN : "rgba(61,110,1,0.3)"}`,
-                      borderRadius: "0 8px 8px 0",
-                      color: activeView === "Dates to Remember" ? WHITE : DARK_GREEN, fontSize: "11px",
-                      fontWeight: activeView === "Dates to Remember" ? 700 : 400,
-                      textAlign: "left", cursor: "pointer", transition: "all 0.25s cubic-bezier(0.4, 0, 0.2, 1)", whiteSpace: "nowrap"
-                    }}
-                    className="subnav-interactive-btn"
-                  >
-                    <span>📅</span>
-                    <span>Dates to Remember</span>
-                  </button>
                 </div>
               )}
             </div>
@@ -1387,6 +1415,12 @@ export default function Dashboard({ user, onLogout, setIsLoading }) {
                     }} />
                   )}
                   {activeView === "Faculty Evaluation" && <FacultyEvaluationReport />}
+                  {activeView === "Enrollment Summary"  && <EnrollmentSummary />}
+                  {activeView === "Faculty Workload"    && <FacultyWorkload onNavigate={setActiveView} />}
+                  {activeView === "Academic Records"    && <AcademicRecords />}
+                  {activeView === "Document Requests"   && <RegistrarDocumentRequests user={user} />}
+                  {activeView === "My Classes"          && <FacultyClasses user={user} onNavigate={setActiveView} />}
+                  {activeView === "Request Document"    && <StudentDocumentRequests user={user} />}
                   {activeView === "Users"             && <UserManagementModule />}
                   {activeView === "Roles"             && <RolesManagementModule />}
                   {activeView === "System"             && <CourseManagement />}

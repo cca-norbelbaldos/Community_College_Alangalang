@@ -9,7 +9,7 @@ import cors from "cors";
 // resolves .env against the cwd, so `node cca-backend/server.js` from the project
 // root picked up the FRONTEND .env (which has only VITE_* vars): PORT fell back
 // to its default and the DB password to "root", and Vite's /api proxy -- which
-// targets port 3001 -- got ECONNREFUSED because the backend was on another port.
+// targets port 3002 -- got ECONNREFUSED because the backend was on another port.
 dotenv.config({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), ".env") });
 
 const app = express();
@@ -3501,8 +3501,157 @@ app.get("/api/erd/class-schedule/by-faculty", async (req, res) => {
   }
 });
 
+// ═══════════════════════════════════════════════════════════════════════════
+//  REGISTRAR SERVICES MANAGEMENT + STUDENT PORTAL: DOCUMENT REQUESTS
+//  Students file requests from the Student Portal; the Registrar processes
+//  them (Pending → Processing → Ready for Release → Released / Rejected).
+// ═══════════════════════════════════════════════════════════════════════════
+(async () => {
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS erd_document_requests (
+        id            INT AUTO_INCREMENT PRIMARY KEY,
+        student_id    INT NOT NULL,
+        document_type VARCHAR(100) NOT NULL,
+        copies        INT NOT NULL DEFAULT 1,
+        purpose       VARCHAR(255) NOT NULL DEFAULT '',
+        status        VARCHAR(30)  NOT NULL DEFAULT 'Pending',
+        registrar_remarks VARCHAR(255) NOT NULL DEFAULT '',
+        processed_by  VARCHAR(120) NOT NULL DEFAULT '',
+        requested_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        released_at   DATETIME NULL,
+        INDEX idx_docreq_student (student_id),
+        INDEX idx_docreq_status (status)
+      )
+    `);
+  } catch (err) { console.error("erd_document_requests table init error:", err); }
+})();
+
+const DOC_TYPES = [
+  "Transcript of Records",
+  "Certificate of Enrollment",
+  "Certificate of Registration",
+  "Certificate of Grades",
+  "Good Moral Certificate",
+  "Honorable Dismissal / Transfer Credential",
+  "Diploma (Certified True Copy)",
+  "Other",
+];
+const DOC_STATUSES = ["Pending", "Processing", "Ready for Release", "Released", "Rejected", "Cancelled"];
+
+app.get("/api/erd/document-requests/meta", (req, res) => {
+  res.json({ types: DOC_TYPES, statuses: DOC_STATUSES });
+});
+
+// Registrar list (optionally ?status=Pending) — joined with student names.
+app.get("/api/erd/document-requests", async (req, res) => {
+  try {
+    const where = [];
+    const params = [];
+    if (req.query.status && DOC_STATUSES.includes(req.query.status)) { where.push("dr.status = ?"); params.push(req.query.status); }
+    const [rows] = await pool.query(
+      `SELECT dr.*, s.student_number, s.year_level, s.section,
+              COALESCE(s.first_name, u.first_name) AS first_name,
+              COALESCE(s.last_name,  u.last_name)  AS last_name,
+              c.course
+       FROM erd_document_requests dr
+       LEFT JOIN erd_student s ON s.id = dr.student_id
+       LEFT JOIN erd_users u ON u.id = s.users_id
+       LEFT JOIN erd_course c ON c.id = s.course_id
+       ${where.length ? "WHERE " + where.join(" AND ") : ""}
+       ORDER BY FIELD(dr.status,'Pending','Processing','Ready for Release','Released','Rejected','Cancelled'), dr.requested_at DESC`,
+      params
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to fetch document requests." });
+  }
+});
+
+// A single student's own requests (Student Portal).
+app.get("/api/erd/document-requests/student/:studentId", async (req, res) => {
+  try {
+    const [rows] = await pool.query(
+      "SELECT * FROM erd_document_requests WHERE student_id=? ORDER BY requested_at DESC",
+      [req.params.studentId]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to fetch your document requests." });
+  }
+});
+
+app.post("/api/erd/document-requests", async (req, res) => {
+  const student_id = Number(req.body.student_id);
+  const document_type = DOC_TYPES.includes(req.body.document_type) ? req.body.document_type : null;
+  const copies = Math.min(Math.max(parseInt(req.body.copies, 10) || 1, 1), 10);
+  const purpose = String(req.body.purpose || "").trim().slice(0, 255);
+  if (!student_id) return res.status(400).json({ message: "Student is required." });
+  if (!document_type) return res.status(400).json({ message: "Please choose a valid document type." });
+  if (!purpose) return res.status(400).json({ message: "Please state the purpose of the request." });
+  try {
+    const [r] = await pool.query(
+      "INSERT INTO erd_document_requests (student_id, document_type, copies, purpose) VALUES (?,?,?,?)",
+      [student_id, document_type, copies, purpose]
+    );
+    res.status(201).json({ id: r.insertId, student_id, document_type, copies, purpose, status: "Pending" });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to submit document request." });
+  }
+});
+
+// Registrar status update.
+app.put("/api/erd/document-requests/:id/status", async (req, res) => {
+  const status = DOC_STATUSES.includes(req.body.status) ? req.body.status : null;
+  if (!status) return res.status(400).json({ message: "Invalid status." });
+  const remarks = String(req.body.registrar_remarks || "").trim().slice(0, 255);
+  const by = String(req.body.processed_by || "").trim().slice(0, 120);
+  try {
+    await pool.query(
+      `UPDATE erd_document_requests
+          SET status=?, registrar_remarks=?, processed_by=?,
+              released_at = CASE WHEN ?='Released' THEN NOW() ELSE released_at END
+        WHERE id=?`,
+      [status, remarks, by, status, req.params.id]
+    );
+    res.json({ id: Number(req.params.id), status, registrar_remarks: remarks });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to update request status." });
+  }
+});
+
+// Student cancels their own request — only while still Pending.
+app.put("/api/erd/document-requests/:id/cancel", async (req, res) => {
+  try {
+    const [r] = await pool.query(
+      "UPDATE erd_document_requests SET status='Cancelled' WHERE id=? AND student_id=? AND status='Pending'",
+      [req.params.id, Number(req.body.student_id) || 0]
+    );
+    if (!r.affectedRows) return res.status(409).json({ message: "Only pending requests can be cancelled." });
+    res.json({ message: "Request cancelled." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to cancel request." });
+  }
+});
+
+app.delete("/api/erd/document-requests/:id", async (req, res) => {
+  try {
+    await pool.query("DELETE FROM erd_document_requests WHERE id=?", [req.params.id]);
+    res.json({ message: "Request deleted." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to delete request." });
+  }
+});
+
 // ─── LIBRARY: removed. Tables dropped and feature paused (see drop_library.sql). ───
-const PORT = process.env.PORT || 3001;   // must match the Vite proxy target in vite.config.js
+const PORT = process.env.PORT || 3002;   // must match the Vite proxy target in vite.config.js
 app.listen(PORT, () => console.log(`[PRODUCTION READY] Portal backend listener established on network port -> ${PORT}`));
 
 // ─── STUDENT ENROLLMENT RECORDS ──────────────────────────────────────────────

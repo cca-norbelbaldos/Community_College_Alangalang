@@ -30,6 +30,11 @@ const DASHBOARD_FEATURES = [
   { key: "feat_registrar_mgmt", label: "Registrar",           icon: SVG(<><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></>) },
   { key: "feat_announcements",  label: "Create Announcement", icon: SVG(<><path d="M22 17H2a3 3 0 0 0 3-3V9a7 7 0 0 1 14 0v5a3 3 0 0 0 3 3z"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></>) },
   { key: "feat_class_sched",    label: "Class Schedule",      icon: SVG(<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>) },
+  { key: "feat_enrollment_summary", label: "Enrollment Summary", icon: SVG(<><polyline points="3 17 9 11 13 15 21 7"/><polyline points="15 7 21 7 21 13"/></>) },
+  { key: "feat_faculty_workload",   label: "Faculty Workload",   icon: SVG(<><rect x="3" y="12" width="4" height="9"/><rect x="10" y="7" width="4" height="14"/><rect x="17" y="3" width="4" height="18"/></>) },
+  { key: "feat_academic_records",   label: "Academic Records",   icon: SVG(<><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></>) },
+  { key: "feat_doc_requests",       label: "Document Requests",  icon: SVG(<><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><polyline points="14 3 14 8 19 8"/><path d="M9 15l2 2 4-4"/></>) },
+  { key: "feat_my_classes",         label: "My Classes",         icon: SVG(<><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/></>) },
 ];
 
 export default function RolesManagementModule() {

@@ -13,7 +13,7 @@ export default defineConfig({
     // the PC's IP. Requests to /api go to the SAME host the page loaded from,
     // and Vite forwards them to the backend on this machine.
     proxy: {
-      '/api': { target: 'http://localhost:3001', changeOrigin: true },
+      '/api': { target: 'http://localhost:3002', changeOrigin: true },
     },
   },
 })

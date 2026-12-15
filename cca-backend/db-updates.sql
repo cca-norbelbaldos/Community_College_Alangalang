@@ -40,3 +40,21 @@ INSERT IGNORE INTO erd_scholastic_requirements (name, sort_order) VALUES
 
 -- 4) Allow a student photo (data-URL) to be stored on the student record
 ALTER TABLE erd_student MODIFY COLUMN profile_picture LONGTEXT NULL;
+
+-- Registrar Services Management + Student Portal: document requests
+-- (the backend also creates this automatically on start-up)
+CREATE TABLE IF NOT EXISTS erd_document_requests (
+  id            INT AUTO_INCREMENT PRIMARY KEY,
+  student_id    INT NOT NULL,
+  document_type VARCHAR(100) NOT NULL,
+  copies        INT NOT NULL DEFAULT 1,
+  purpose       VARCHAR(255) NOT NULL DEFAULT '',
+  status        VARCHAR(30)  NOT NULL DEFAULT 'Pending',
+  registrar_remarks VARCHAR(255) NOT NULL DEFAULT '',
+  processed_by  VARCHAR(120) NOT NULL DEFAULT '',
+  requested_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at    TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  released_at   DATETIME NULL,
+  INDEX idx_docreq_student (student_id),
+  INDEX idx_docreq_status (status)
+);
