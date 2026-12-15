@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { parseRequirements, toggleRequirement } from "../utils/requirements";
 import { createPortal } from "react-dom";
 import { showToast, showConfirm } from "../components/Toast";
 import BirthdatePicker from "../components/BirthdatePicker";
@@ -476,14 +477,12 @@ function StudentInfoPanel({ courses, API, onRefresh, activeSchoolYear }) {
             )}
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "8px 18px" }}>
               {reqOptions.map(item => {
-                const list = (f("scholastic_notes") || "").split(",").map(s => s.trim()).filter(Boolean);
-                const checked = list.includes(item);
+                // Whole-name matching: some names contain commas (Medical Certificate (Xray, CBC, …)).
+                const checked = parseRequirements(f("scholastic_notes"), reqOptions).picked.has(item);
                 return (
                   <label key={item} style={{ display: "flex", alignItems: "center", gap: 7, fontSize: "12px", fontFamily: TNR, color: "#000", cursor: "pointer" }}>
                     <input type="checkbox" checked={checked} onChange={() => {
-                      const set = new Set(list);
-                      if (checked) set.delete(item); else set.add(item);
-                      sf("scholastic_notes", Array.from(set).join(", "));
+                      sf("scholastic_notes", toggleRequirement(f("scholastic_notes"), reqOptions, item));
                     }} style={{ width: 15, height: 15, cursor: "pointer", accentColor: DARK_GREEN }} />
                     {item}
                   </label>
